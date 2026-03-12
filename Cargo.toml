@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "crates/crab-conductor-core",
+    "crates/crab-conductor-llm",
+    "crates/crab-conductor",
+]
+
+resolver = "2"

@@ -1,0 +1,8 @@
+[package]
+name = "crab-conductor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+crab-conductor-core = { path = "../crab-conductor-core" }
+crab-conductor-llm = { path = "../crab-conductor-llm" }
