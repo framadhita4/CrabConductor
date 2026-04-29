@@ -1,8 +1,7 @@
 [workspace]
 members = [
     "crates/crab-conductor-core",
-    "crates/crab-conductor-llm",
-    "crates/crab-conductor",
+    "crates/crab-conductor-openai",
 ]
 
 resolver = "2"
