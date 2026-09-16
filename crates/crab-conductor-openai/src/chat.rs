@@ -7,6 +7,7 @@ use crate::{client::OpenAIClient, error::OpenAIError};
 #[serde(rename_all = "lowercase")]
 pub enum Role {
     System,
+    Developer,
     User,
     Assistant,
     Tool,
@@ -109,12 +110,66 @@ pub struct Usage {
 impl OpenAIClient {
     pub async fn chat_completion(
         &self,
-        request: ChatCompletionRequest,
+        mut request: ChatCompletionRequest,
     ) -> Result<ChatCompletionResponse, OpenAIError> {
+        request.stream = Some(false);
         let req = self
             .build_request(reqwest::Method::POST, "/chat/completions")
             .json(&request);
 
         self.execute(req).await
+    }
+}
+
+impl ChatCompletionRequest {
+    pub fn new(model: impl Into<String>, messages: Vec<ChatMessage>) -> Self {
+        Self {
+            model: model.into(),
+            messages,
+            tools: None,
+            tool_choice: None,
+            temperature: None,
+            max_tokens: None,
+            stream: None,
+        }
+    }
+}
+
+impl ChatMessage {
+    pub fn new(role: Role, content: impl Into<String>) -> Self {
+        Self {
+            role,
+            content: Some(content.into()),
+            name: None,
+            tool_calls: None,
+            tool_call_id: None,
+        }
+    }
+}
+
+impl OpenAIClient {
+    /// Streams full JSON chunks, including tool-call fragments and final usage.
+    pub async fn chat_completion_stream(
+        &self,
+        request: ChatCompletionRequest,
+    ) -> Result<crab_conductor_http::EventStream, OpenAIError> {
+        self.chat_completion_stream_json(serde_json::to_value(request)?)
+            .await
+    }
+
+    /// Supports multimodal content, structured output, reasoning and any provider-specific options.
+    pub async fn chat_completion_json(&self, body: Value) -> Result<Value, OpenAIError> {
+        self.post_json(
+            "/chat/completions",
+            crab_conductor_http::streaming_body(body, false)?,
+        )
+        .await
+    }
+
+    pub async fn chat_completion_stream_json(
+        &self,
+        body: Value,
+    ) -> Result<crab_conductor_http::EventStream, OpenAIError> {
+        self.post_stream("/chat/completions", body).await
     }
 }

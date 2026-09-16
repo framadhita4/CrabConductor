@@ -114,6 +114,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "crab-conductor-anthropic"
+version = "0.1.0"
+dependencies = [
+ "crab-conductor-http",
+ "crab-conductor-openai",
+ "futures",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "crab-conductor-core"
 version = "0.1.0"
 dependencies = [
@@ -127,11 +140,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "crab-conductor-http"
+version = "0.1.0"
+dependencies = [
+ "async-stream",
+ "futures",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
 name = "crab-conductor-openai"
 version = "0.1.0"
 dependencies = [
  "async-trait",
  "crab-conductor-core",
+ "crab-conductor-http",
  "futures",
  "reqwest",
  "serde",

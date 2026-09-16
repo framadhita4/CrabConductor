@@ -2,6 +2,8 @@
 members = [
     "crates/crab-conductor-core",
     "crates/crab-conductor-openai",
+    "crates/crab-conductor-anthropic",
+    "crates/crab-conductor-http",
 ]
 
 resolver = "2"

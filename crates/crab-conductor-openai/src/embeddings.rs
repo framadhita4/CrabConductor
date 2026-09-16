@@ -47,3 +47,25 @@ impl OpenAIClient {
         self.execute(req).await
     }
 }
+
+impl EmbeddingRequest {
+    pub fn new(model: impl Into<String>, input: Vec<String>) -> Self {
+        Self {
+            model: model.into(),
+            input,
+            encoding_format: None,
+            dimensions: None,
+            user: None,
+        }
+    }
+}
+
+impl OpenAIClient {
+    /// Native request/response for token-array input and base64-encoded embeddings.
+    pub async fn create_embedding_json(
+        &self,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, OpenAIError> {
+        self.post_json("/embeddings", body).await
+    }
+}

@@ -3,7 +3,7 @@ use serde::Deserialize;
 
 use crate::error::OpenAIError;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct ClientConfig {
     pub api_key: String,
     pub base_url: String,
@@ -14,7 +14,8 @@ impl Default for ClientConfig {
     fn default() -> Self {
         Self {
             api_key: std::env::var("OPENAI_API_KEY").unwrap_or_default(),
-            base_url: "https://api.openai.com/v1".to_string(),
+            base_url: std::env::var("OPENAI_BASE_URL")
+                .unwrap_or_else(|_| "https://api.openai.com/v1".into()),
             organization: std::env::var("OPENAI_ORGANIZATION").ok(),
         }
     }
@@ -48,12 +49,20 @@ impl OpenAIClient {
         }
     }
 
+    /// Supply a client with custom timeouts, proxy, TLS, or default headers (e.g. OpenAI-Project).
+    pub fn with_http_client(config: ClientConfig, http_client: Client) -> Self {
+        Self {
+            config,
+            http_client,
+        }
+    }
+
     pub fn config(&self) -> &ClientConfig {
         &self.config
     }
 
     pub(crate) fn build_request(&self, method: reqwest::Method, path: &str) -> RequestBuilder {
-        let url = format!("{}{}", self.config.base_url, path);
+        let url = format!("{}{}", self.config.base_url.trim_end_matches('/'), path);
         let mut builder = self
             .http_client
             .request(method, &url)
@@ -70,18 +79,59 @@ impl OpenAIClient {
         &self,
         request: RequestBuilder,
     ) -> Result<T, OpenAIError> {
-        let response = request.send().await?;
-        let status = response.status();
+        crab_conductor_http::execute(request).await
+    }
 
-        if !status.is_success() {
-            let error_text = response.text().await.unwrap_or_default();
-            return Err(OpenAIError::ApiError {
-                status: status.as_u16(),
-                message: error_text,
-            });
-        }
+    /// Send a provider-native JSON body, preserving all supported API fields.
+    pub async fn post_json(
+        &self,
+        path: &str,
+        body: serde_json::Value,
+    ) -> Result<serde_json::Value, OpenAIError> {
+        validate_path(path)?;
+        self.execute(self.build_request(reqwest::Method::POST, path).json(&body))
+            .await
+    }
 
-        let data = response.json::<T>().await?;
-        Ok(data)
+    pub async fn get_json(&self, path: &str) -> Result<serde_json::Value, OpenAIError> {
+        validate_path(path)?;
+        self.execute(self.build_request(reqwest::Method::GET, path))
+            .await
+    }
+
+    pub async fn delete_json(&self, path: &str) -> Result<serde_json::Value, OpenAIError> {
+        validate_path(path)?;
+        self.execute(self.build_request(reqwest::Method::DELETE, path))
+            .await
+    }
+
+    pub async fn post_stream(
+        &self,
+        path: &str,
+        body: serde_json::Value,
+    ) -> Result<crab_conductor_http::EventStream, OpenAIError> {
+        validate_path(path)?;
+        let body = crab_conductor_http::streaming_body(body, true)?;
+        crab_conductor_http::stream(self.build_request(reqwest::Method::POST, path).json(&body))
+            .await
+    }
+}
+
+fn validate_path(path: &str) -> Result<(), OpenAIError> {
+    if !path.starts_with('/') || path.starts_with("//") {
+        return Err(OpenAIError::Other(
+            "endpoint path must start with a single slash".into(),
+        ));
+    }
+    Ok(())
+}
+
+impl std::fmt::Debug for ClientConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClientConfig")
+            .field("api_key", &"[REDACTED]")
+            .field("base_url", &self.base_url)
+            .field("organization", &self.organization)
+            .finish()
     }
 }
