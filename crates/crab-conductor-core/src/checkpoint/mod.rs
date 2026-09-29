@@ -28,6 +28,15 @@ where
     inner: Arc<RwLock<BTreeMap<(Uuid, u64), S>>>,
 }
 
+impl<S> Default for MemoryCheckpointer<S>
+where
+    S: Clone + Send + Sync + Serialize + 'static,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<S> MemoryCheckpointer<S>
 where
     S: Clone + Send + Sync + Serialize + 'static,

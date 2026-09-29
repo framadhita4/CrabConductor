@@ -10,6 +10,7 @@ src/
 ├── error.rs          # Typed error enums
 ├── orchestrator.rs   # Orchestrator trait + Decision enum
 ├── worker.rs         # Worker trait + request/output types
+├── loop_worker.rs    # Reusable sequential/parallel loop worker
 ├── executor.rs       # Executor: streaming execution loop
 ├── graph/
 │   ├── mod.rs        # Re-exports builder and compiled types
@@ -131,6 +132,30 @@ impl Worker<AgentState> for SummarizeWorker {
     }
 }
 ```
+
+### Loop workers
+
+`LoopWorker` adapts any worker (including an adapter around a compiled
+subgraph) into a bounded for-each operation. Application code implements
+`LoopController` to select items, inject an item into per-iteration state,
+merge each result, and optionally terminate a sequential loop early.
+
+```rust
+use std::num::NonZeroUsize;
+use crab_conductor_core::loop_worker::{LoopMode, LoopOptions, LoopWorker};
+
+let loop_worker = LoopWorker::new(
+    body_worker,
+    controller,
+    LoopOptions::new(NonZeroUsize::new(100).unwrap(), LoopMode::Sequential),
+);
+```
+
+Sequential mode passes the accumulated state into the next iteration and can
+stop through `LoopController::should_terminate`. Parallel mode prepares every
+iteration from the same initial state and folds completed outputs in item order,
+so aggregation stays deterministic even when work finishes out of order.
+`max_iterations` caps the selected items in both modes.
 
 ---
 

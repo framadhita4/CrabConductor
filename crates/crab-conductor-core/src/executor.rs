@@ -1,16 +1,16 @@
 use std::sync::Arc;
 
+use futures::future;
 use futures::stream::BoxStream;
-use futures::{StreamExt, future};
 use serde::Serialize;
 use uuid::Uuid;
 
 use crate::checkpoint::Checkpointer;
 use crate::error::ExecutorError;
 use crate::graph::CompiledOrchestrator;
-use crate::orchestrator::{Decision, Orchestrator};
+use crate::orchestrator::Decision;
 use crate::state::Merge;
-use crate::worker::{Worker, WorkerRequest};
+use crate::worker::WorkerRequest;
 
 /// Events emitted during execution.
 #[derive(Clone, Debug)]

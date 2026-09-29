@@ -2,7 +2,7 @@ use crab_conductor::core::executor::Executor;
 use crab_conductor::core::graph::OrchestratorGraphBuilder;
 use crab_conductor::core::orchestrator::{Decision, Orchestrator};
 use crab_conductor::core::state::Merge;
-use crab_conductor::core::worker::{Worker, WorkerRequest, WorkerOutput};
+use crab_conductor::core::worker::{Worker, WorkerOutput, WorkerRequest};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]

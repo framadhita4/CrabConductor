@@ -13,6 +13,13 @@ pub enum OrchestratorGraphError {
 pub enum WorkerError {
     #[error("worker failed: {0}")]
     Failed(String),
+
+    #[error("loop iteration {index} failed: {source}")]
+    LoopIteration {
+        index: usize,
+        #[source]
+        source: Box<WorkerError>,
+    },
 }
 
 #[derive(Debug, Error)]

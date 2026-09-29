@@ -18,6 +18,15 @@ where
     workers: HashMap<String, BoxWorker<S>>,
 }
 
+impl<S> Default for OrchestratorGraphBuilder<S>
+where
+    S: Clone + Send + Sync + Serialize + 'static,
+{
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl<S> OrchestratorGraphBuilder<S>
 where
     S: Clone + Send + Sync + Serialize + 'static,
